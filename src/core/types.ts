@@ -1,4 +1,4 @@
-export type CalendarView = 'month' | 'week' | 'day' | 'year';
+export type CalendarView = 'month' | 'week' | 'day' | 'year' | 'gantt';
 
 export type SelectionMode = 'single' | 'range' | 'multiple' | 'none';
 
@@ -11,6 +11,16 @@ export interface DateRange {
 
 export type SelectionValue = Date | Date[] | DateRange | null;
 
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export interface RecurrenceRule {
+  freq: RecurrenceFrequency;
+  interval?: number;
+  count?: number;
+  until?: Date | string;
+  byWeekday?: WeekdayIndex[];
+}
+
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -20,11 +30,15 @@ export interface CalendarEvent {
   color?: string;
   description?: string;
   location?: string;
+  group?: string;
+  progress?: number;
+  recurrence?: RecurrenceRule;
   meta?: Record<string, unknown>;
 }
 
 export interface NormalizedEvent {
   id: string;
+  sourceId?: string;
   title: string;
   start: Date;
   end: Date;
@@ -32,7 +46,42 @@ export interface NormalizedEvent {
   color?: string;
   description?: string;
   location?: string;
+  group?: string;
+  progress?: number;
+  recurrence?: RecurrenceRule;
+  isRecurringInstance?: boolean;
   meta?: Record<string, unknown>;
+}
+
+export interface EventConflict {
+  a: NormalizedEvent;
+  b: NormalizedEvent;
+  overlapStart: Date;
+  overlapEnd: Date;
+  overlapMinutes: number;
+}
+
+export interface FreeSlot {
+  start: Date;
+  end: Date;
+  durationMinutes: number;
+}
+
+export interface FindFreeSlotsOptions {
+  workStartHour?: number;
+  workEndHour?: number;
+  stepMinutes?: number;
+}
+
+export type BusynessLevel = 'none' | 'low' | 'medium' | 'high';
+
+export interface NaturalCommandResult {
+  type: 'navigate' | 'select' | 'range' | 'add-event' | 'view' | 'unknown';
+  message: string;
+  date?: Date;
+  range?: DateRange;
+  event?: CalendarEvent;
+  view?: CalendarView;
 }
 
 export interface DayCell {
@@ -49,6 +98,8 @@ export interface DayCell {
   isInRange: boolean;
   isDisabled: boolean;
   isWeekend: boolean;
+  busyness: BusynessLevel;
+  hasConflict: boolean;
   events: NormalizedEvent[];
 }
 
@@ -68,6 +119,7 @@ export interface PositionedEvent {
 export interface TimeSlot {
   hour: number;
   label: string;
+  secondaryLabels?: string[];
   date: Date;
 }
 
@@ -80,6 +132,35 @@ export interface DaySchedule {
   hours: TimeSlot[];
 }
 
+export interface GanttDayColumn {
+  date: Date;
+  iso: string;
+  label: string;
+  isToday: boolean;
+  isWeekend: boolean;
+}
+
+export interface GanttBar {
+  event: NormalizedEvent;
+  leftPercent: number;
+  widthPercent: number;
+  progress: number;
+}
+
+export interface GanttRow {
+  id: string;
+  label: string;
+  group?: string;
+  bars: GanttBar[];
+}
+
+export interface GanttTimeline {
+  startDate: Date;
+  endDate: Date;
+  days: GanttDayColumn[];
+  rows: GanttRow[];
+}
+
 export interface MonthItem {
   month: number;
   year: number;
@@ -88,6 +169,8 @@ export interface MonthItem {
   isCurrentMonth: boolean;
   isSelected: boolean;
   isDisabled: boolean;
+  eventCount: number;
+  conflictCount: number;
 }
 
 export interface CalendarOptions {
@@ -104,6 +187,10 @@ export interface CalendarOptions {
   showWeekNumbers?: boolean;
   startHour?: number;
   endHour?: number;
+  ganttDays?: number;
+  secondaryTimezones?: string[];
+  showCommandBar?: boolean;
+  showBusynessHeatmap?: boolean;
   onChange?: (value: SelectionValue) => void;
   onViewChange?: (view: CalendarView) => void;
   onDateClick?: (date: Date, events: NormalizedEvent[]) => void;
@@ -121,6 +208,9 @@ export interface CalendarSnapshot {
   showWeekNumbers: boolean;
   startHour: number;
   endHour: number;
+  secondaryTimezones: string[];
+  showCommandBar: boolean;
+  showBusynessHeatmap: boolean;
   headerTitle: string;
   weekdayLabels: string[];
   monthGrid: WeekRow[];
@@ -128,5 +218,6 @@ export interface CalendarSnapshot {
   weekSchedule: DaySchedule[];
   daySchedule: DaySchedule;
   yearMonths: MonthItem[];
+  ganttTimeline: GanttTimeline;
   events: NormalizedEvent[];
 }

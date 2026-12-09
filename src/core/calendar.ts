@@ -16,6 +16,14 @@ import {
   toDate,
   toISODate,
 } from './date-utils';
+import { exportEventsToICS, importEventsFromICS } from './ics';
+import { parseNaturalCommand } from './nlp';
+import {
+  computeDayBusyness,
+  detectConflicts,
+  expandRecurringEvents,
+  findFreeSlots,
+} from './scheduling';
 import type {
   CalendarEvent,
   CalendarOptions,
@@ -24,7 +32,15 @@ import type {
   DateRange,
   DayCell,
   DaySchedule,
+  EventConflict,
+  FindFreeSlotsOptions,
+  FreeSlot,
+  GanttBar,
+  GanttDayColumn,
+  GanttRow,
+  GanttTimeline,
   MonthItem,
+  NaturalCommandResult,
   NormalizedEvent,
   PositionedEvent,
   SelectionMode,
@@ -50,6 +66,10 @@ export class CalendarEngine {
   private showWeekNumbers: boolean;
   private startHour: number;
   private endHour: number;
+  private ganttDays: number;
+  private secondaryTimezones: string[];
+  private showCommandBar: boolean;
+  private showBusynessHeatmap: boolean;
 
   private callbacks: Pick<
     CalendarOptions,
@@ -73,6 +93,10 @@ export class CalendarEngine {
     this.showWeekNumbers = options.showWeekNumbers ?? false;
     this.startHour = Math.max(0, Math.min(23, options.startHour ?? 0));
     this.endHour = Math.max(this.startHour + 1, Math.min(24, options.endHour ?? 24));
+    this.ganttDays = Math.max(7, Math.min(60, options.ganttDays ?? 14));
+    this.secondaryTimezones = options.secondaryTimezones ?? [];
+    this.showCommandBar = options.showCommandBar ?? false;
+    this.showBusynessHeatmap = options.showBusynessHeatmap ?? false;
 
     this.callbacks = {
       onChange: options.onChange,
@@ -166,6 +190,24 @@ export class CalendarEngine {
         changed = true;
       }
     }
+    if (
+      options.secondaryTimezones !== undefined &&
+      options.secondaryTimezones.join(',') !== this.secondaryTimezones.join(',')
+    ) {
+      this.secondaryTimezones = options.secondaryTimezones;
+      changed = true;
+    }
+    if (options.showCommandBar !== undefined && options.showCommandBar !== this.showCommandBar) {
+      this.showCommandBar = options.showCommandBar;
+      changed = true;
+    }
+    if (
+      options.showBusynessHeatmap !== undefined &&
+      options.showBusynessHeatmap !== this.showBusynessHeatmap
+    ) {
+      this.showBusynessHeatmap = options.showBusynessHeatmap;
+      changed = true;
+    }
 
     if (options.onChange !== undefined) this.callbacks.onChange = options.onChange;
     if (options.onViewChange !== undefined) this.callbacks.onViewChange = options.onViewChange;
@@ -193,6 +235,9 @@ export class CalendarEngine {
       case 'year':
         this.activeDate = addYears(this.activeDate, 1);
         break;
+      case 'gantt':
+        this.activeDate = addDays(this.activeDate, this.ganttDays);
+        break;
     }
     this.invalidateAndNotify();
     this.callbacks.onNavigate?.(new Date(this.activeDate.getTime()));
@@ -211,6 +256,9 @@ export class CalendarEngine {
         break;
       case 'year':
         this.activeDate = addYears(this.activeDate, -1);
+        break;
+      case 'gantt':
+        this.activeDate = addDays(this.activeDate, -this.ganttDays);
         break;
     }
     this.invalidateAndNotify();
@@ -321,11 +369,68 @@ export class CalendarEngine {
   }
 
   public getEventsForDate(date: Date): NormalizedEvent[] {
-    const dayStart = startOfDay(date).getTime();
-    const dayEnd = endOfDay(date).getTime();
-    return this.events.filter(
-      (ev) => ev.start.getTime() <= dayEnd && ev.end.getTime() >= dayStart
-    );
+    return expandRecurringEvents(this.events, startOfDay(date), endOfDay(date));
+  }
+
+  public getEventsForRange(start: Date | string, end: Date | string): NormalizedEvent[] {
+    return expandRecurringEvents(this.events, toDate(start), toDate(end));
+  }
+
+  // Smart Scheduling: Conflicts, Free Slots, NLP Command, ICS
+  public detectConflicts(date?: Date | string): EventConflict[] {
+    const targetEvents = date ? this.getEventsForDate(toDate(date)) : this.events;
+    return detectConflicts(targetEvents);
+  }
+
+  public findFreeSlots(
+    date: Date | string,
+    durationMinutes = 30,
+    options?: FindFreeSlotsOptions
+  ): FreeSlot[] {
+    const d = toDate(date);
+    return findFreeSlots(d, this.getEventsForDate(d), durationMinutes, options);
+  }
+
+  public runCommand(input: string): NaturalCommandResult {
+    const result = parseNaturalCommand(input, this.activeDate);
+
+    if (result.type === 'view' && result.view) {
+      this.setView(result.view);
+    } else if (result.type === 'select' && result.date) {
+      this.goToDate(result.date);
+      if (this.mode !== 'none') {
+        this.selectDate(result.date);
+      }
+    } else if (result.type === 'range' && result.range) {
+      if (this.mode !== 'range') {
+        this.mode = 'range';
+      }
+      this.selected = result.range;
+      if (result.range.start) {
+        this.activeDate = startOfDay(result.range.start);
+      }
+      this.invalidateAndNotify();
+      this.callbacks.onChange?.(this.cloneSelection(this.selected));
+    } else if (result.type === 'add-event' && result.event) {
+      this.addEvent(result.event);
+      this.goToDate(result.event.start);
+    }
+
+    return result;
+  }
+
+  public exportICS(calendarName = 'dj-calendar'): string {
+    return exportEventsToICS(this.events, calendarName);
+  }
+
+  public importICS(icsText: string, replace = false): CalendarEvent[] {
+    const imported = importEventsFromICS(icsText);
+    if (replace) {
+      this.setEvents(imported);
+    } else {
+      this.setEvents([...this.events, ...imported]);
+    }
+    return imported;
   }
 
   // Queries
@@ -421,9 +526,9 @@ export class CalendarEngine {
         year: 'numeric',
       }).format(this.activeDate);
     }
-    if (this.view === 'week') {
+    if (this.view === 'week' || this.view === 'gantt') {
       const start = startOfWeek(this.activeDate, this.weekStartsOn);
-      const end = addDays(start, 6);
+      const end = addDays(start, this.view === 'gantt' ? this.ganttDays - 1 : 6);
       if (start.getMonth() === end.getMonth()) {
         return `${formatMonthName(start, this.locale)} ${start.getFullYear()}`;
       }
@@ -492,6 +597,8 @@ export class CalendarEngine {
       const isDisabled =
         (this.minDate ? isBeforeDay(monthEnd, this.minDate) : false) ||
         (this.maxDate ? isAfterDay(monthDate, this.maxDate) : false);
+      const monthEvents = expandRecurringEvents(this.events, monthDate, monthEnd);
+      const conflictCount = detectConflicts(monthEvents).length;
 
       items.push({
         month: m,
@@ -501,10 +608,73 @@ export class CalendarEngine {
         isCurrentMonth: year === today.getFullYear() && m === today.getMonth(),
         isSelected: year === this.activeDate.getFullYear() && m === this.activeDate.getMonth(),
         isDisabled,
+        eventCount: monthEvents.length,
+        conflictCount,
       });
     }
 
     return items;
+  }
+
+  public getGanttTimeline(): GanttTimeline {
+    const startDate = startOfWeek(this.activeDate, this.weekStartsOn);
+    const endDate = endOfDay(addDays(startDate, this.ganttDays - 1));
+    const today = new Date();
+
+    const days: GanttDayColumn[] = [];
+    for (let i = 0; i < this.ganttDays; i++) {
+      const d = addDays(startDate, i);
+      const dow = d.getDay();
+      days.push({
+        date: d,
+        iso: toISODate(d),
+        label: new Intl.DateTimeFormat(this.locale, {
+          month: 'short',
+          day: 'numeric',
+        }).format(d),
+        isToday: isSameDay(d, today),
+        isWeekend: dow === 0 || dow === 6,
+      });
+    }
+
+    const totalMs = endDate.getTime() - startDate.getTime() + 1;
+    const expanded = expandRecurringEvents(this.events, startDate, endDate);
+    const rowMap = new Map<string, GanttRow>();
+
+    for (const ev of expanded) {
+      const clampedStart = Math.max(startDate.getTime(), ev.start.getTime());
+      const clampedEnd = Math.min(endDate.getTime(), Math.max(ev.end.getTime(), clampedStart + 3_600_000));
+      const leftPercent = ((clampedStart - startDate.getTime()) / totalMs) * 100;
+      const widthPercent = Math.max(2, ((clampedEnd - clampedStart) / totalMs) * 100);
+      const progress = Math.max(0, Math.min(100, ev.progress ?? 0));
+
+      const bar: GanttBar = {
+        event: ev,
+        leftPercent,
+        widthPercent,
+        progress,
+      };
+
+      const rowKey = ev.group ? `group:${ev.group}` : `event:${ev.id}`;
+      const existing = rowMap.get(rowKey);
+      if (existing) {
+        existing.bars.push(bar);
+      } else {
+        rowMap.set(rowKey, {
+          id: rowKey,
+          label: ev.group ?? ev.title,
+          group: ev.group,
+          bars: [bar],
+        });
+      }
+    }
+
+    return {
+      startDate,
+      endDate,
+      days,
+      rows: Array.from(rowMap.values()),
+    };
   }
 
   private buildSnapshot(): CalendarSnapshot {
@@ -518,6 +688,9 @@ export class CalendarEngine {
       showWeekNumbers: this.showWeekNumbers,
       startHour: this.startHour,
       endHour: this.endHour,
+      secondaryTimezones: [...this.secondaryTimezones],
+      showCommandBar: this.showCommandBar,
+      showBusynessHeatmap: this.showBusynessHeatmap,
       headerTitle: this.getHeaderTitle(),
       weekdayLabels: formatWeekdayNames(this.locale, this.weekStartsOn, 'short'),
       monthGrid: this.getMonthGrid(),
@@ -525,6 +698,7 @@ export class CalendarEngine {
       weekSchedule: this.getWeekSchedule(),
       daySchedule: this.getDaySchedule(),
       yearMonths: this.getYearMonths(),
+      ganttTimeline: this.getGanttTimeline(),
       events: [...this.events],
     };
   }
@@ -535,6 +709,10 @@ export class CalendarEngine {
     const isRangeStart = Boolean(range?.start && isSameDay(range.start, date));
     const isRangeEnd = Boolean(range?.end && isSameDay(range.end, date));
     const dayOfWeek = date.getDay();
+
+    const dayEvents = this.getEventsForDate(date);
+    const hasConflict = detectConflicts(dayEvents).length > 0;
+    const busyness = computeDayBusyness(dayEvents);
 
     return {
       date,
@@ -550,7 +728,9 @@ export class CalendarEngine {
       isInRange: this.isInRange(date),
       isDisabled: this.isDisabled(date),
       isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
-      events: this.getEventsForDate(date),
+      busyness,
+      hasConflict,
+      events: dayEvents,
     };
   }
 
@@ -594,10 +774,29 @@ export class CalendarEngine {
 
     const hours: TimeSlot[] = [];
     for (let h = this.startHour; h < this.endHour; h++) {
+      const slotDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, 0, 0, 0);
+      const secondaryLabels =
+        this.secondaryTimezones.length > 0
+          ? this.secondaryTimezones.map((tz) => {
+              try {
+                const formatted = new Intl.DateTimeFormat(this.locale, {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  timeZone: tz,
+                }).format(slotDate);
+                const shortTz = tz.split('/').pop()?.replace(/_/g, ' ') ?? tz;
+                return `${formatted} ${shortTz}`;
+              } catch {
+                return '';
+              }
+            })
+          : undefined;
+
       hours.push({
         hour: h,
         label: formatHourLabel(h, this.locale),
-        date: new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, 0, 0, 0),
+        secondaryLabels,
+        date: slotDate,
       });
     }
 

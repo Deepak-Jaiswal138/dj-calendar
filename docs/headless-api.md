@@ -28,7 +28,10 @@ unsubscribe();
 - **State**: `getSnapshot()`, `subscribe(listener)`, `updateOptions(partialOptions)`
 - **Navigation**: `next()`, `prev()`, `today()`, `goToDate(date)`, `setView(view)`
 - **Selection**: `selectDate(date)`, `clearSelection()`, `isSelected(date)`, `isInRange(date)`, `isDisabled(date)`
-- **Events**: `setEvents(events)`, `addEvent(event)`, `updateEvent(id, patch)`, `removeEvent(id)`, `getEventsForDate(date)`, `clickEvent(eventOrId)`
+- **Events**: `setEvents(events)`, `addEvent(event)`, `updateEvent(id, patch)`, `removeEvent(id)`, `getEventsForDate(date)`, `getEventsForRange(start, end)`, `clickEvent(eventOrId)`
+- **Smart Scheduling**: `detectConflicts(date?)`, `findFreeSlots(date, durationMinutes?, options?)`
+- **Natural Language**: `runCommand(input)` (also standalone `parseNaturalDate`, `parseNaturalCommand`)
+- **iCalendar (.ics)**: `exportICS(calendarName?)`, `importICS(icsText, replace?)`
 - **Keyboard**: `handleKeyDown(key, focusedDate?)`
 - **Grid & Schedule Builders**: `getMonthGrid()`, `getWeekDays()`, `getWeekSchedule()`, `getDaySchedule(date?)`, `getYearMonths()`, `getHeaderTitle()`
 

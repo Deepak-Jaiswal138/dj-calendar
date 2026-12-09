@@ -60,6 +60,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "peerDependencies": {
@@ -80,13 +82,16 @@
   },
   "devDependencies": {
     "@angular/core": "^19.0.0",
+    "@storybook/react-vite": "^11.0.3",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "jsdom": "^26.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "storybook": "^11.0.3",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
+    "vite": "^7.3.8",
     "vitest": "^3.0.0"
   }
 }

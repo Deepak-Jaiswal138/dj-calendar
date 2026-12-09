@@ -20,9 +20,22 @@ export function mountCalendar(
   container: HTMLElement,
   options: CalendarOptions & RenderOptions = {}
 ): MountedCalendar {
-  const { showViewSwitcher, maxEventsPerDay, ...calendarOptions } = options;
+  const {
+    showViewSwitcher,
+    showInspector,
+    showFreeSlots,
+    showExportICS,
+    maxEventsPerDay,
+    ...calendarOptions
+  } = options;
   const engine = new CalendarEngine(calendarOptions);
-  const renderOpts: RenderOptions = { showViewSwitcher, maxEventsPerDay };
+  const renderOpts: RenderOptions = {
+    showViewSwitcher,
+    showInspector,
+    showFreeSlots,
+    showExportICS,
+    maxEventsPerDay,
+  };
 
   const render = () => {
     renderCalendarDOM(container, engine, engine.getSnapshot(), renderOpts);

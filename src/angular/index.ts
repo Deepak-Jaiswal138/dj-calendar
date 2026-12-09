@@ -4,6 +4,11 @@ import type {
   CalendarOptions,
   CalendarSnapshot,
   CalendarView,
+  EventConflict,
+  FindFreeSlotsOptions,
+  FreeSlot,
+  NaturalCommandResult,
+  NormalizedEvent,
 } from '../core/types';
 import {
   DjCalendarElement,
@@ -93,7 +98,51 @@ export class DjCalendarController {
     this.engine.addEvent(event);
   }
 
+  public updateEvent(id: string, patch: Partial<CalendarEvent>): void {
+    this.engine.updateEvent(id, patch);
+  }
+
   public removeEvent(id: string): void {
     this.engine.removeEvent(id);
+  }
+
+  public clearSelection(): void {
+    this.engine.clearSelection();
+  }
+
+  public getEventsForDate(date: Date): NormalizedEvent[] {
+    return this.engine.getEventsForDate(date);
+  }
+
+  public getEventsForRange(start: Date | string, end: Date | string): NormalizedEvent[] {
+    return this.engine.getEventsForRange(start, end);
+  }
+
+  public runCommand(input: string): NaturalCommandResult {
+    return this.engine.runCommand(input);
+  }
+
+  public detectConflicts(date?: Date | string): EventConflict[] {
+    return this.engine.detectConflicts(date);
+  }
+
+  public findFreeSlots(
+    date: Date | string,
+    durationMinutes = 30,
+    options?: FindFreeSlotsOptions
+  ): FreeSlot[] {
+    return this.engine.findFreeSlots(date, durationMinutes, options);
+  }
+
+  public exportICS(calendarName?: string): string {
+    return this.engine.exportICS(calendarName);
+  }
+
+  public importICS(icsText: string, replace = false): CalendarEvent[] {
+    return this.engine.importICS(icsText, replace);
+  }
+
+  public getEngine(): CalendarEngine {
+    return this.engine;
   }
 }

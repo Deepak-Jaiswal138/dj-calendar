@@ -5,6 +5,10 @@ import type {
   CalendarOptions,
   CalendarSnapshot,
   CalendarView,
+  EventConflict,
+  FindFreeSlotsOptions,
+  FreeSlot,
+  NaturalCommandResult,
 } from '../core/types';
 
 export interface UseCalendarReturn {
@@ -21,6 +25,11 @@ export interface UseCalendarReturn {
   addEvent: (event: CalendarEvent) => void;
   updateEvent: (id: string, patch: Partial<CalendarEvent>) => void;
   removeEvent: (id: string) => void;
+  runCommand: (input: string) => NaturalCommandResult;
+  detectConflicts: (date?: Date | string) => EventConflict[];
+  findFreeSlots: (date: Date | string, durationMinutes?: number, options?: FindFreeSlotsOptions) => FreeSlot[];
+  exportICS: (calendarName?: string) => string;
+  importICS: (icsText: string, replace?: boolean) => CalendarEvent[];
 }
 
 export function useCalendar(options: CalendarOptions = {}): UseCalendarReturn {
@@ -54,5 +63,10 @@ export function useCalendar(options: CalendarOptions = {}): UseCalendarReturn {
     addEvent: (event) => engine.addEvent(event),
     updateEvent: (id, patch) => engine.updateEvent(id, patch),
     removeEvent: (id) => engine.removeEvent(id),
+    runCommand: (input) => engine.runCommand(input),
+    detectConflicts: (date) => engine.detectConflicts(date),
+    findFreeSlots: (date, durationMinutes, opts) => engine.findFreeSlots(date, durationMinutes, opts),
+    exportICS: (name) => engine.exportICS(name),
+    importICS: (icsText, replace) => engine.importICS(icsText, replace),
   };
 }

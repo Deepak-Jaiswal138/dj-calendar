@@ -16,6 +16,15 @@ Zero-dependency, framework-agnostic TypeScript calendar & event scheduling libra
 - **Accessible**: ARIA `grid`/`gridcell` roles and full keyboard navigation (`Arrow` keys, `Home`, `End`, `PageUp`, `PageDown`, `Enter`, `Space`).
 - **Themeable**: Optional CSS (`dj-calendar/styles.css`) with CSS custom properties and built-in dark mode.
 
+### Unique Built-In Features (Zero Extra Dependencies)
+
+- **Natural Language Command Bar (`showCommandBar` / `runCommand`)**: Jump to `"next friday"`, `"in 2 weeks"`, select `"range dec 10 to dec 15"`, switch `"view week"`, or quick-add `"add Design Sync tomorrow 10:30am for 45m"`.
+- **Conflict Detection & Free-Slot Finder**: `detectConflicts()` finds overlapping meetings and marks conflicted days with a visual indicator; `findFreeSlots(date, 30)` returns open booking windows.
+- **Busyness Heatmap (`showBusynessHeatmap`)**: Color-codes days by schedule load (`low`, `medium`, `high`).
+- **Built-in Recurring Events (`recurrence`)**: Expand `daily`, `weekly` (`byWeekday`), `monthly`, and `yearly` rules without needing `rrule`.
+- **RFC 5545 `.ics` Import & Export**: `exportICS()` and `importICS()` for Google Calendar, Apple Calendar, and Outlook interoperability.
+- **Multi-Timezone Gutter (`secondaryTimezones`)**: Display secondary timezones (e.g. `['UTC', 'Asia/Tokyo']`) alongside local hours in Week and Day views.
+
 ---
 
 ## Installation
@@ -282,6 +291,9 @@ Detailed guides are available in the [`docs/`](./docs) directory:
 | `showWeekNumbers` | `boolean` | `false` | Show ISO week numbers in month view |
 | `startHour` | `number` | `0` | First hour in week/day schedule views |
 | `endHour` | `number` | `24` | Last hour in week/day schedule views |
+| `secondaryTimezones` | `string[]` | `[]` | IANA timezones shown in week/day hour gutter |
+| `showCommandBar` | `boolean` | `false` | Show natural-language quick command bar |
+| `showBusynessHeatmap` | `boolean` | `false` | Color-code month days by schedule busyness |
 | `onChange` | `(value) => void` | `undefined` | Fired when selection changes |
 | `onViewChange` | `(view) => void` | `undefined` | Fired when view changes |
 | `onDateClick` | `(date, events) => void` | `undefined` | Fired when a date cell is clicked |
