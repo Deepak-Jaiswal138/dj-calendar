@@ -92,11 +92,22 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
     );
   };
 
+  const formatEventTooltip = (ev: NormalizedEvent) => {
+    const timePart = ev.allDay
+      ? 'All day'
+      : `${formatTime(ev.start, snapshot.locale)} – ${formatTime(ev.end, snapshot.locale)}`;
+    const parts = [`${ev.title} (${timePart})`];
+    if (ev.location) parts.push(`Location: ${ev.location}`);
+    if (ev.description) parts.push(ev.description);
+    return parts.join('\n');
+  };
+
   const renderEventPill = (ev: NormalizedEvent) => {
     if (renderEvent) {
       return (
         <div
           key={ev.id}
+          title={formatEventTooltip(ev)}
           onClick={(e) => {
             e.stopPropagation();
             engine.clickEvent(ev);
@@ -110,6 +121,7 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
       <div
         key={ev.id}
         className="dj-cal-event-pill"
+        title={formatEventTooltip(ev)}
         style={ev.color ? { backgroundColor: ev.color } : undefined}
         onClick={(e) => {
           e.stopPropagation();
@@ -128,8 +140,10 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
     const totalMinutes = (snapshot.endHour - snapshot.startHour) * 60;
     const windowStartMin = snapshot.startHour * 60;
 
+    const hasTz = snapshot.secondaryTimezones.length > 0;
+
     return (
-      <div className="dj-cal-schedule">
+      <div className={`dj-cal-schedule${hasTz ? ' dj-cal-has-tz' : ''}`}>
         <div className={`dj-cal-schedule-header dj-cal-schedule-header-${mode}`}>
           <div className="dj-cal-allday-label">
             {snapshot.secondaryTimezones.length > 0 ? (
@@ -256,10 +270,14 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
                         const effectiveCols = Math.min(item.totalColumns, maxCols);
                         const widthPct = 100 / effectiveCols;
                         const hasOverlap = item.totalColumns > 1;
+                        const durationMins =
+                          (item.event.end.getTime() - item.event.start.getTime()) / 60_000;
+                        const isShort = durationMins <= 45;
                         return (
                           <div
                             key={item.event.id}
-                            className={`dj-cal-timed-event${hasOverlap ? ' dj-cal-timed-conflict' : ''}`}
+                            className={`dj-cal-timed-event${hasOverlap ? ' dj-cal-timed-conflict' : ''}${isShort ? ' dj-cal-timed-short' : ''}`}
+                            title={formatEventTooltip(item.event)}
                             style={{
                               top: `${item.topPercent}%`,
                               height: `${Math.max(item.heightPercent, 3.5)}%`,
@@ -288,6 +306,7 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
                         <button
                           type="button"
                           className="dj-cal-timed-overflow"
+                          title={overflowItems.map((i) => formatEventTooltip(i.event)).join('\n')}
                           style={{
                             top: `${overflowTop}%`,
                             height: `${Math.max(overflowBottom - overflowTop, 4)}%`,
@@ -644,7 +663,7 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
                           width: `${bar.widthPercent}%`,
                           backgroundColor: bar.event.color ?? 'var(--dj-cal-primary)',
                         }}
-                        title={`${bar.event.title} (${bar.progress}%)`}
+                        title={`${formatEventTooltip(bar.event)} (${bar.progress}%)`}
                         onClick={() => engine.clickEvent(bar.event)}
                       >
                         {bar.progress > 0 && (
@@ -715,6 +734,7 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
                     key={ev.id}
                     type="button"
                     className="dj-cal-event-list-item"
+                    title={formatEventTooltip(ev)}
                     onClick={() => engine.clickEvent(ev)}
                   >
                     <span
@@ -770,6 +790,7 @@ export const DjCalendar: React.FC<DjCalendarProps> = ({
                   key={ev.id}
                   type="button"
                   className="dj-cal-event-list-item"
+                  title={formatEventTooltip(ev)}
                   onClick={() => {
                     engine.clickEvent(ev);
                   }}

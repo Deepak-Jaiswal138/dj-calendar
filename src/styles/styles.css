@@ -309,11 +309,21 @@
 }
 
 .dj-cal-schedule-header-week {
-  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 64px repeat(7, minmax(0, 1fr));
 }
 
 .dj-cal-schedule-header-day {
-  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.dj-cal-has-tz .dj-cal-schedule-header-week,
+.dj-cal-has-tz .dj-cal-time-body-week {
+  grid-template-columns: 112px repeat(7, minmax(0, 1fr));
+}
+
+.dj-cal-has-tz .dj-cal-schedule-header-day,
+.dj-cal-has-tz .dj-cal-time-body-day {
+  grid-template-columns: 112px minmax(0, 1fr);
 }
 
 .dj-cal-schedule-day-head {
@@ -361,11 +371,11 @@
 }
 
 .dj-cal-time-body-week {
-  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 64px repeat(7, minmax(0, 1fr));
 }
 
 .dj-cal-time-body-day {
-  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 
 .dj-cal-time-gutter {
@@ -374,11 +384,21 @@
 }
 
 .dj-cal-time-label {
-  height: 48px;
-  padding: 2px 6px 0 0;
+  height: 56px;
+  padding: 3px 6px 0 4px;
   text-align: right;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
+  line-height: 1.15;
   color: var(--dj-cal-muted);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dj-cal-has-tz .dj-cal-time-label,
+.dj-cal-has-tz .dj-cal-hour-slot {
+  height: 60px;
 }
 
 .dj-cal-time-col {
@@ -387,7 +407,7 @@
 }
 
 .dj-cal-hour-slot {
-  height: 48px;
+  height: 56px;
   border-bottom: 1px solid var(--dj-cal-border);
 }
 
@@ -397,7 +417,7 @@
 
 .dj-cal-timed-event {
   position: absolute;
-  padding: 3px 6px;
+  padding: 4px 6px;
   border-radius: 4px;
   background: var(--dj-cal-event-bg);
   color: var(--dj-cal-event-fg);
@@ -407,6 +427,20 @@
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.25);
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+.dj-cal-timed-short {
+  flex-direction: row;
+  align-items: center;
+  padding: 0 6px;
+}
+
+.dj-cal-timed-short .dj-cal-timed-event-time {
+  display: none;
 }
 
 .dj-cal-timed-event-title {
@@ -417,8 +451,11 @@
 }
 
 .dj-cal-timed-event-time {
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Command Bar, Busyness Heatmap, Conflict Indicator & Secondary Timezones */
@@ -481,8 +518,12 @@
 .dj-cal-time-tz {
   display: block;
   font-size: 0.62rem;
+  line-height: 1.15;
   color: var(--dj-cal-muted);
   opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dj-cal-header-actions {

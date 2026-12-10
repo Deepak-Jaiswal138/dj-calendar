@@ -1,29 +1,31 @@
 # dj-calendar
 
-Zero-dependency, framework-agnostic TypeScript calendar & event scheduling library for **React**, **Next.js**, **Angular**, **Vue**, **Svelte**, **Web Components**, and **Vanilla JS**.
+[![npm version](https://img.shields.io/npm/v/dj-calendar.svg)](https://www.npmjs.com/package/dj-calendar)
+[![license](https://img.shields.io/npm/l/dj-calendar.svg)](https://github.com/deepakmukundpur/dj-calendar/blob/main/LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](https://www.npmjs.com/package/dj-calendar)
 
-## Features
+A **zero-runtime-dependency**, framework-agnostic TypeScript calendar, scheduler, and **Gantt timeline** library for **React**, **Next.js**, **Angular**, **Vue**, **Svelte**, **Web Components**, and **Vanilla JS**.
 
-- **All-in-One Calendar & Scheduler**: Month, Week (time-grid), Day (time-grid), and Year views.
-- **Flexible Selection Modes**: `single`, `range`, `multiple`, and `none` (event-only).
-- **Event Scheduling**: All-day events, multi-day events, timed events with automatic overlapping-column layout, and CRUD methods (`addEvent`, `updateEvent`, `removeEvent`, `setEvents`).
-- **Framework Adapters**:
-  - `dj-calendar` — Pure TypeScript headless core (`CalendarEngine`, `createCalendar`) + date utilities.
-  - `dj-calendar/react` — `<DjCalendar />` component and `useCalendar()` hook (React 18/19 & Next.js App Router ready).
-  - `dj-calendar/angular` — AOT-safe `DjCalendarController` and `<dj-calendar>` Web Component integration.
-  - `dj-calendar/wc` — `<dj-calendar>` Custom Element (Shadow DOM) + `mountCalendar()` for Vue, Svelte, and Vanilla JS.
-- **Zero Runtime Dependencies**: Uses native `Intl.DateTimeFormat` for localization (`locale`, `weekStartsOn`).
-- **Accessible**: ARIA `grid`/`gridcell` roles and full keyboard navigation (`Arrow` keys, `Home`, `End`, `PageUp`, `PageDown`, `Enter`, `Space`).
-- **Themeable**: Optional CSS (`dj-calendar/styles.css`) with CSS custom properties and built-in dark mode.
+---
 
-### Unique Built-In Features (Zero Extra Dependencies)
+## Why `dj-calendar`?
 
-- **Natural Language Command Bar (`showCommandBar` / `runCommand`)**: Jump to `"next friday"`, `"in 2 weeks"`, select `"range dec 10 to dec 15"`, switch `"view week"`, or quick-add `"add Design Sync tomorrow 10:30am for 45m"`.
-- **Conflict Detection & Free-Slot Finder**: `detectConflicts()` finds overlapping meetings and marks conflicted days with a visual indicator; `findFreeSlots(date, 30)` returns open booking windows.
-- **Busyness Heatmap (`showBusynessHeatmap`)**: Color-codes days by schedule load (`low`, `medium`, `high`).
-- **Built-in Recurring Events (`recurrence`)**: Expand `daily`, `weekly` (`byWeekday`), `monthly`, and `yearly` rules without needing `rrule`.
-- **RFC 5545 `.ics` Import & Export**: `exportICS()` and `importICS()` for Google Calendar, Apple Calendar, and Outlook interoperability.
-- **Multi-Timezone Gutter (`secondaryTimezones`)**: Display secondary timezones (e.g. `['UTC', 'Asia/Tokyo']`) alongside local hours in Week and Day views.
+Most JavaScript calendar libraries only render a grid and require external plugins for recurrence, `.ics` export, timezones, or scheduling logic. `dj-calendar` ships all of these built in with **zero runtime dependencies**:
+
+| Feature | `dj-calendar` | Typical Calendar Libraries |
+| --- | :---: | :---: |
+| **Month, Week, Day & Year Views** | ✅ Built-in | ✅ |
+| **Gantt Chart Timeline View (`view="gantt"`)** | ✅ Built-in | ❌ Paid / Separate |
+| **Single, Range & Multi-Date Selection** | ✅ Built-in | ⚠️ Often separate |
+| **Natural Language Command Bar (`"next friday"`, `"add Sync tomorrow 10am"`)** | ✅ Built-in | ❌ |
+| **Conflict Detection & Open Free-Slot Finder** | ✅ Built-in | ❌ |
+| **Busyness Heatmap & Smart Day Inspector** | ✅ Built-in | ❌ |
+| **Recurring Events (`daily`, `weekly`, `monthly`, `yearly`)** | ✅ Built-in | ❌ Needs `rrule` |
+| **RFC 5545 `.ics` Import & Export** | ✅ Built-in | ❌ Needs `ical.js` |
+| **Multi-Timezone Gutter (`['UTC', 'Asia/Tokyo']`)** | ✅ Built-in | ⚠️ Plugin |
+| **10+ Events Overflow (`+N more` Dialog & Concurrent Clustering)** | ✅ Built-in | ⚠️ Partial |
+| **React, Next.js (SSR), Angular, Vue, Svelte & Web Component** | ✅ Single Package | ❌ Separate wrappers |
 
 ---
 
@@ -33,11 +35,15 @@ Zero-dependency, framework-agnostic TypeScript calendar & event scheduling libra
 npm install dj-calendar
 ```
 
-Import the default stylesheet (optional if building a custom headless UI):
+### Package Subpath Exports
 
-```ts
-import 'dj-calendar/styles.css';
-```
+| Import Path | Purpose |
+| --- | --- |
+| `dj-calendar` | Headless `CalendarEngine`, `createCalendar()`, date utilities, NLP parser, `.ics` helpers, and TypeScript types |
+| `dj-calendar/react` | `<DjCalendar />` component and `useCalendar()` hook (React 18/19 & Next.js `"use client"` ready) |
+| `dj-calendar/angular` | AOT-safe `DjCalendarController` and `<dj-calendar>` Web Component export |
+| `dj-calendar/wc` | `<dj-calendar>` Shadow DOM Custom Element + `mountCalendar()` for Vue, Svelte, and Vanilla JS |
+| `dj-calendar/styles.css` | Optional default CSS theme with CSS custom properties and dark mode |
 
 ---
 
@@ -59,13 +65,17 @@ export function App() {
       mode="single"
       selected={selected}
       onChange={(val) => setSelected(val as Date)}
+      showCommandBar
+      showBusynessHeatmap
+      showWeekNumbers
       events={[
         {
           id: '1',
-          title: 'Team Standup',
+          title: 'Daily Standup',
           start: '2026-12-08T09:30:00',
-          end: '2026-12-08T10:15:00',
+          end: '2026-12-08T10:00:00',
           color: '#2563eb',
+          recurrence: { freq: 'weekly', byWeekday: [1, 2, 3, 4, 5], count: 10 },
         },
         {
           id: '2',
@@ -75,7 +85,7 @@ export function App() {
           color: '#16a34a',
         },
       ]}
-      onEventClick={(event) => alert(`Clicked: ${event.title}`)}
+      onEventClick={(event) => console.log('Clicked:', event)}
     />
   );
 }
@@ -87,7 +97,7 @@ export function App() {
 import { useCalendar } from 'dj-calendar/react';
 
 export function CustomCalendar() {
-  const { snapshot, next, prev, today, selectDate } = useCalendar({
+  const { snapshot, next, prev, today, selectDate, findFreeSlots } = useCalendar({
     mode: 'range',
     weekStartsOn: 1,
   });
@@ -125,9 +135,9 @@ export function CustomCalendar() {
 
 ---
 
-### Next.js (App Router)
+### Next.js (App Router & Pages Router)
 
-`dj-calendar/react` includes the `"use client"` directive and uses `useSyncExternalStore` with a server snapshot, making it SSR-safe out of the box.
+`dj-calendar/react` ships with `"use client";` at the top of the bundle and uses `useSyncExternalStore` with a server snapshot, making it SSR-safe out of the box.
 
 ```tsx
 // app/calendar/page.tsx
@@ -136,20 +146,29 @@ import 'dj-calendar/styles.css';
 
 export default function CalendarPage() {
   return (
-    <main style={{ maxWidth: 900, margin: '2rem auto' }}>
-      <DjCalendar mode="range" showWeekNumbers />
+    <main style={{ maxWidth: 960, margin: '2rem auto' }}>
+      <DjCalendar
+        mode="range"
+        showWeekNumbers
+        showCommandBar
+        showBusynessHeatmap
+      />
     </main>
   );
 }
 ```
 
+> Pure date utilities and types from `dj-calendar` can be imported directly inside Next.js Server Components.
+
 ---
 
 ### Angular
 
-You can use either `DjCalendarController` (recommended for full TypeScript control) or the `<dj-calendar>` Web Component with `CUSTOM_ELEMENTS_SCHEMA`.
+`dj-calendar/angular` is AOT-safe and works with Angular 16–19+ standalone components without needing `ng-packagr`.
 
-#### Option 1: `DjCalendarController`
+#### Option 1: `DjCalendarController` (Recommended)
+
+Import `dj-calendar/styles.css` in your global `styles.css` (or `angular.json`), then mount `DjCalendarController`:
 
 ```ts
 import {
@@ -160,7 +179,6 @@ import {
   ViewChild,
 } from '@angular/core';
 import { DjCalendarController } from 'dj-calendar/angular';
-// Also import 'dj-calendar/styles.css' in your global styles.css or angular.json
 
 @Component({
   selector: 'app-calendar',
@@ -177,6 +195,8 @@ export class CalendarComponent implements AfterViewInit, OnDestroy {
     this.calendar.mount(this.host.nativeElement, {
       view: 'month',
       mode: 'single',
+      showCommandBar: true,
+      showBusynessHeatmap: true,
       events: [
         { id: '1', title: 'Sprint Review', start: '2026-12-10T14:00:00' },
       ],
@@ -217,7 +237,7 @@ export class WcCalendarComponent {
 
 ---
 
-### Web Component / Vue / Svelte / Vanilla JS
+### Web Component, Vue, Svelte & Vanilla JS
 
 #### Custom Element (`<dj-calendar>`)
 
@@ -247,6 +267,7 @@ const cal = mountCalendar(document.getElementById('app')!, {
   view: 'week',
   startHour: 8,
   endHour: 19,
+  secondaryTimezones: ['UTC', 'Asia/Tokyo'],
   events: [
     {
       id: '1',
@@ -260,9 +281,142 @@ const cal = mountCalendar(document.getElementById('app')!, {
 
 ---
 
-## Documentation
+## Feature Deep-Dive
 
-Detailed guides are available in the [`docs/`](./docs) directory:
+### 1. Gantt Chart Calendar View (`view="gantt"`)
+
+Group tasks into resource lanes (`group`) with completion percentages (`progress: 0–100`) across a configurable `ganttDays` timeline (default `14` days):
+
+```tsx
+<DjCalendar
+  view="gantt"
+  ganttDays={14}
+  events={[
+    {
+      id: 'g1',
+      title: 'API Architecture',
+      group: 'Backend Team',
+      start: '2026-12-06',
+      end: '2026-12-10',
+      allDay: true,
+      progress: 100,
+      color: '#2563eb',
+    },
+    {
+      id: 'g2',
+      title: 'Calendar UI',
+      group: 'Frontend',
+      start: '2026-12-09',
+      end: '2026-12-15',
+      allDay: true,
+      progress: 65,
+      color: '#059669',
+    },
+  ]}
+/>
+```
+
+### 2. Natural Language Command Bar (`showCommandBar` / `runCommand`)
+
+Enable `showCommandBar` in the UI or call `engine.runCommand(text)` programmatically:
+
+| Command Example | Action |
+| --- | --- |
+| `"today"`, `"tomorrow"`, `"next friday"`, `"in 2 weeks"` | Jumps to and selects that date |
+| `"dec 25"`, `"2026-12-31"` | Jumps to a specific date |
+| `"range dec 10 to dec 15"` | Selects a date range |
+| `"view week"`, `"view gantt"`, `"view year"` | Switches the active calendar view |
+| `"add Design Sync tomorrow 10:30am for 45m"` | Creates and adds a new event |
+
+### 3. Conflict Detection, Free-Slot Finder & Busyness Heatmap
+
+- **`detectConflicts(date?)`**: Returns overlapping event pairs with `overlapStart`, `overlapEnd`, and `overlapMinutes`. Conflicted days display a `⚠` badge in Month view and red outlines in Week/Day views.
+- **`findFreeSlots(date, durationMinutes, { workStartHour, workEndHour })`**: Finds open booking windows. In Week/Day views and the Smart Day Inspector, open slots appear as clickable green chips/blocks for 1-click booking.
+- **`showBusynessHeatmap`**: Adds green/amber/red load bars to Month cells based on daily schedule density.
+
+### 4. Recurring Events (`recurrence`)
+
+```ts
+{
+  id: 'standup',
+  title: 'Daily Standup',
+  start: '2026-12-07T09:30:00',
+  end: '2026-12-07T10:00:00',
+  recurrence: {
+    freq: 'weekly', // 'daily' | 'weekly' | 'monthly' | 'yearly'
+    interval: 1,
+    byWeekday: [1, 2, 3, 4, 5],
+    count: 20, // or until: '2027-01-31'
+  },
+}
+```
+
+### 5. RFC 5545 `.ics` Import & Export
+
+```ts
+const icsString = engine.exportICS('My Team Calendar');
+const importedEvents = engine.importICS(icsString, /* replace */ false);
+```
+
+### 6. Multi-Timezone Gutter (`secondaryTimezones`)
+
+Pass any IANA timezone identifiers to display them alongside local hours in Week and Day views:
+
+```tsx
+<DjCalendar view="week" secondaryTimezones={['UTC', 'Asia/Tokyo']} />
+```
+
+### 7. Handling 10+ Events on a Single Date
+
+- **Month View**: Displays `maxEventsPerDay` (default `3`) pills plus an interactive **`+N more`** button that opens a scrollable Day Events Dialog.
+- **Week & Day Views**: Caps parallel columns (`3` in Week, `4` in Day) and groups extra concurrent events into a clickable **`+N more`** block.
+- **Smart Day Inspector**: Displays a scrollable `Events (N)` list for the active date, and every event shows a full hover tooltip (`title`) with its complete title, time range, location, and description.
+
+---
+
+## API Reference
+
+### `CalendarOptions`
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `view` | `'month' \| 'week' \| 'day' \| 'year' \| 'gantt'` | `'month'` | Active calendar view |
+| `mode` | `'single' \| 'range' \| 'multiple' \| 'none'` | `'single'` | Date selection mode |
+| `selected` | `Date \| Date[] \| DateRange \| null` | `null` | Selected date(s) |
+| `initialDate` | `Date \| string` | `new Date()` | Initial focused/visible date |
+| `minDate` | `Date \| string` | `undefined` | Minimum selectable date |
+| `maxDate` | `Date \| string` | `undefined` | Maximum selectable date |
+| `disabledDates` | `(Date \| string)[] \| ((date: Date) => boolean)` | `undefined` | Disabled dates or predicate |
+| `weekStartsOn` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6` | `0` | First day of week (`0` = Sun, `1` = Mon) |
+| `locale` | `string` | `'en-US'` | BCP 47 locale for formatting |
+| `events` | `CalendarEvent[]` | `[]` | Array of calendar/Gantt events |
+| `showWeekNumbers` | `boolean` | `false` | Show ISO week numbers in month view |
+| `startHour` | `number` | `0` | First hour in week/day schedule views |
+| `endHour` | `number` | `24` | Last hour in week/day schedule views |
+| `ganttDays` | `number` | `14` | Number of days in Gantt view (`7`–`60`) |
+| `secondaryTimezones` | `string[]` | `[]` | IANA timezones shown in week/day hour gutter |
+| `showCommandBar` | `boolean` | `false` | Show natural-language quick command bar |
+| `showBusynessHeatmap` | `boolean` | `false` | Color-code month days by schedule load |
+| `onChange` | `(value) => void` | `undefined` | Fired when selection changes |
+| `onViewChange` | `(view) => void` | `undefined` | Fired when view changes |
+| `onDateClick` | `(date, events) => void` | `undefined` | Fired when a date cell is clicked |
+| `onEventClick` | `(event) => void` | `undefined` | Fired when an event is clicked |
+| `onNavigate` | `(activeDate) => void` | `undefined` | Fired when navigating prev/next/today |
+
+### Additional UI Props (`<DjCalendar />` & `RenderOptions`)
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dark` | `boolean` | `false` | Enable built-in dark theme |
+| `showViewSwitcher` | `boolean` | `true` | Show Month/Week/Day/Year/Gantt tabs |
+| `showInspector` | `boolean` | `true` | Show Smart Day Inspector below grid |
+| `showFreeSlots` | `boolean` | `true` | Show clickable open slots in Week/Day views |
+| `showExportICS` | `boolean` | `true` | Show `↓ .ics` export button in header |
+| `maxEventsPerDay` | `number` | `3` | Max pills before `+N more` overflow |
+
+---
+
+## Documentation
 
 - [React & Next.js Guide](./docs/react-and-nextjs.md)
 - [Angular Guide](./docs/angular.md)
@@ -272,42 +426,14 @@ Detailed guides are available in the [`docs/`](./docs) directory:
 
 ---
 
-## API Overview
-
-### `CalendarOptions`
-
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `view` | `'month' \| 'week' \| 'day' \| 'year'` | `'month'` | Active calendar view |
-| `mode` | `'single' \| 'range' \| 'multiple' \| 'none'` | `'single'` | Date selection mode |
-| `selected` | `Date \| Date[] \| DateRange \| null` | `null` | Selected date(s) |
-| `initialDate` | `Date \| string` | `new Date()` | Initial focused/visible date |
-| `minDate` | `Date \| string` | `undefined` | Minimum selectable date |
-| `maxDate` | `Date \| string` | `undefined` | Maximum selectable date |
-| `disabledDates` | `(Date \| string)[] \| ((date: Date) => boolean)` | `undefined` | Disabled dates or predicate |
-| `weekStartsOn` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6` | `0` | First day of week (`0` = Sunday, `1` = Monday) |
-| `locale` | `string` | `'en-US'` | BCP 47 locale for month/weekday/time formatting |
-| `events` | `CalendarEvent[]` | `[]` | Array of calendar events |
-| `showWeekNumbers` | `boolean` | `false` | Show ISO week numbers in month view |
-| `startHour` | `number` | `0` | First hour in week/day schedule views |
-| `endHour` | `number` | `24` | Last hour in week/day schedule views |
-| `secondaryTimezones` | `string[]` | `[]` | IANA timezones shown in week/day hour gutter |
-| `showCommandBar` | `boolean` | `false` | Show natural-language quick command bar |
-| `showBusynessHeatmap` | `boolean` | `false` | Color-code month days by schedule busyness |
-| `onChange` | `(value) => void` | `undefined` | Fired when selection changes |
-| `onViewChange` | `(view) => void` | `undefined` | Fired when view changes |
-| `onDateClick` | `(date, events) => void` | `undefined` | Fired when a date cell is clicked |
-| `onEventClick` | `(event) => void` | `undefined` | Fired when an event is clicked |
-| `onNavigate` | `(activeDate) => void` | `undefined` | Fired when navigating prev/next/today |
-
----
-
-## Publishing to npm
+## Development & Storybook
 
 ```bash
-npm login
-npm run prepublishOnly
-npm publish --access public
+npm install
+npm test            # Run Vitest unit & integration tests
+npm run typecheck   # Run TypeScript typechecking
+npm run build       # Build ESM, CJS, .d.ts, and styles.css
+npm run storybook   # Launch interactive Storybook at http://localhost:6006
 ```
 
 ## License

@@ -1,6 +1,22 @@
 import { CalendarEngine } from '../core/calendar';
 import { formatTime } from '../core/date-utils';
-import type { CalendarSnapshot, CalendarView, DayCell, DaySchedule } from '../core/types';
+import type {
+  CalendarSnapshot,
+  CalendarView,
+  DayCell,
+  DaySchedule,
+  NormalizedEvent,
+} from '../core/types';
+
+function formatEventTooltip(ev: NormalizedEvent, locale: string): string {
+  const timePart = ev.allDay
+    ? 'All day'
+    : `${formatTime(ev.start, locale)} – ${formatTime(ev.end, locale)}`;
+  const parts = [`${ev.title} (${timePart})`];
+  if (ev.location) parts.push(`Location: ${ev.location}`);
+  if (ev.description) parts.push(ev.description);
+  return parts.join('\n');
+}
 
 export interface RenderOptions {
   showViewSwitcher?: boolean;
@@ -268,7 +284,8 @@ function renderDayCell(
     for (const ev of visible) {
       const pill = document.createElement('div');
       pill.className = 'dj-cal-event-pill';
-      pill.textContent = ev.title;
+      pill.textContent = `${ev.isRecurringInstance ? '↻ ' : ''}${ev.title}`;
+      pill.title = formatEventTooltip(ev, engine.getSnapshot().locale);
       if (ev.color) {
         pill.style.backgroundColor = ev.color;
       }
@@ -361,8 +378,9 @@ function renderScheduleView(
   mode: 'week' | 'day',
   showFreeSlots = true
 ): HTMLElement {
+  const hasTz = snapshot.secondaryTimezones.length > 0;
   const container = document.createElement('div');
-  container.className = 'dj-cal-schedule';
+  container.className = `dj-cal-schedule${hasTz ? ' dj-cal-has-tz' : ''}`;
 
   // Header row
   const header = document.createElement('div');
@@ -403,6 +421,7 @@ function renderScheduleView(
         const pill = document.createElement('div');
         pill.className = 'dj-cal-event-pill';
         pill.textContent = ev.title;
+        pill.title = formatEventTooltip(ev, snapshot.locale);
         if (ev.color) pill.style.backgroundColor = ev.color;
         pill.addEventListener('click', () => engine.clickEvent(ev));
         cell.appendChild(pill);
@@ -491,8 +510,11 @@ function renderScheduleView(
     );
 
     for (const item of visibleItems) {
+      const durationMins = (item.event.end.getTime() - item.event.start.getTime()) / 60_000;
+      const isShort = durationMins <= 45;
       const evEl = document.createElement('div');
-      evEl.className = `dj-cal-timed-event${item.totalColumns > 1 ? ' dj-cal-timed-conflict' : ''}`;
+      evEl.className = `dj-cal-timed-event${item.totalColumns > 1 ? ' dj-cal-timed-conflict' : ''}${isShort ? ' dj-cal-timed-short' : ''}`;
+      evEl.title = formatEventTooltip(item.event, snapshot.locale);
       evEl.style.top = `${item.topPercent}%`;
       evEl.style.height = `${Math.max(item.heightPercent, 3.5)}%`;
       const effectiveCols = Math.min(item.totalColumns, maxCols);
@@ -532,6 +554,9 @@ function renderScheduleView(
       moreBtn.style.left = `calc(${((maxCols - 1) / maxCols) * 100}% + 2px)`;
       moreBtn.style.width = `calc(${100 / maxCols}% - 4px)`;
       moreBtn.textContent = `+${overflowItems.length} more`;
+      moreBtn.title = overflowItems
+        .map((i) => formatEventTooltip(i.event, snapshot.locale))
+        .join('\n');
       moreBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const hostCal = moreBtn.closest('.dj-cal') as HTMLElement | null;
@@ -600,6 +625,7 @@ function openDayEventsPopover(
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'dj-cal-event-list-item';
+    item.title = formatEventTooltip(ev, locale);
 
     const dot = document.createElement('span');
     dot.className = 'dj-cal-event-dot';
@@ -682,6 +708,7 @@ function renderGanttView(engine: CalendarEngine, snapshot: CalendarSnapshot): HT
         const barBtn = document.createElement('button');
         barBtn.type = 'button';
         barBtn.className = 'dj-cal-gantt-bar';
+        barBtn.title = `${formatEventTooltip(bar.event, snapshot.locale)} (${bar.progress}%)`;
         barBtn.style.left = `${bar.leftPercent}%`;
         barBtn.style.width = `${bar.widthPercent}%`;
         if (bar.event.color) barBtn.style.backgroundColor = bar.event.color;
@@ -786,6 +813,7 @@ function renderInspector(engine: CalendarEngine, snapshot: CalendarSnapshot): HT
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'dj-cal-event-list-item';
+      item.title = formatEventTooltip(ev, snapshot.locale);
 
       const dot = document.createElement('span');
       dot.className = 'dj-cal-event-dot';
