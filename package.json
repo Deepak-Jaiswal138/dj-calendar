@@ -24,6 +24,14 @@
   ],
   "license": "MIT",
   "author": "Deepak Jaiswal",
+  "homepage": "https://github.com/Deepak-Jaiswal138/dj-calendar#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Deepak-Jaiswal138/dj-calendar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Deepak-Jaiswal138/dj-calendar/issues"
+  },
   "type": "module",
   "sideEffects": [
     "*.css",
